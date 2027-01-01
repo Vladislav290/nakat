@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 300" role="img" aria-label="Unpacking Windows 11 Home to the same disk: Nakat 2 min 10 s, DISM 6 min 26 s">
+<title>Unpacking Windows 11 Home to the same disk: Nakat 2 min 10 s, DISM 6 min 26 s</title>
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;fill:#fff}
+.h{font-size:28px;font-weight:600}
+.n{font-size:30px;font-weight:600}
+.s{font-size:30px;fill:#b9cfe3}
+.bar{transform-box:fill-box;transform-origin:left}
+.a{fill:#5cc8fa;animation:a 9s linear infinite}
+.b{fill:#6d8fb0;animation:b 9s linear infinite}
+.ta{animation:ta 9s linear infinite}.tb{animation:tb 9s linear infinite}
+@keyframes a{0%{transform:scaleX(0)}16.8%,100%{transform:scaleX(1)}}
+@keyframes b{0%{transform:scaleX(0)}50%,100%{transform:scaleX(1)}}
+@keyframes ta{0%,16%{opacity:0}18%,100%{opacity:1}}
+@keyframes tb{0%,49%{opacity:0}51%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.a,.b,.ta,.tb{animation:none}}
+</style>
+<path fill="#122a42" d="M24 0h772a24 24 0 0 1 24 24v252a24 24 0 0 1-24 24H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0z"/>
+<text class="h" x="60" y="60">Unpacking Windows 11 Home to the same disk</text>
+<text class="n" x="60" y="120">Nakat</text><text class="n ta" x="760" y="120" text-anchor="end">2 min 10 s</text>
+<rect x="60" y="134" width="700" height="24" rx="7" fill="#1d3b58"/><rect class="bar a" x="60" y="134" width="236" height="24" rx="7"/>
+<text class="s" x="60" y="210">DISM</text><text class="s tb" x="760" y="210" text-anchor="end">6 min 26 s</text>
+<rect x="60" y="224" width="700" height="24" rx="7" fill="#1d3b58"/><rect class="bar b" x="60" y="224" width="700" height="24" rx="7"/>
+</svg>
