@@ -1,0 +1,29 @@
+# Собирает Nakat.exe из исходников выпуска и прикладывает его вместе с контрольной суммой.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - run: ./build.ps1
+      - run: dotnet run --project src/Nakat.Tests -c Release -- answers
+      - name: Checksum
+        run: |
+          $hash = (Get-FileHash dist/Nakat.exe -Algorithm SHA256).Hash.ToLower()
+          Set-Content dist/Nakat.exe.sha256 "$hash  Nakat.exe"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$env:TAG" dist/Nakat.exe dist/Nakat.exe.sha256 --clobber
