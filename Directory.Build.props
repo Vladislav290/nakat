@@ -1,0 +1,32 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <Version>1.1.0</Version>
+    <Product>Накат</Product>
+    <!-- Отсюда программа берёт ссылку на GitHub и имя разработчика -->
+    <RepositoryUrl>https://github.com/Vladislav290/nakat</RepositoryUrl>
+    <NeutralLanguage>ru</NeutralLanguage>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <TieredPGO>true</TieredPGO>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+  </PropertyGroup>
+
+  <!-- T() и F() — перевод строк, см. Nakat.Core\Common\Loc.cs -->
+  <ItemGroup>
+    <Using Include="Nakat.Core.Common.Loc" Static="true" />
+  </ItemGroup>
+
+  <!-- Папку сборки можно вынести в короткий путь: set NAKAT_BUILD_ROOT=C:\b -->
+  <PropertyGroup Condition="'$(NAKAT_BUILD_ROOT)' != ''">
+    <BaseIntermediateOutputPath>$(NAKAT_BUILD_ROOT)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(NAKAT_BUILD_ROOT)\bin\$(MSBuildProjectName)\</BaseOutputPath>
+  </PropertyGroup>
+</Project>
