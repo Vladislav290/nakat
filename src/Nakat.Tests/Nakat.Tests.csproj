@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Nakat.Tests</RootNamespace>
+    <AssemblyName>Nakat.Tests</AssemblyName>
+    <SelfContained>false</SelfContained>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Nakat.App\Services.cs" Link="Services.cs" />
+    <ProjectReference Include="..\Nakat.Core\Nakat.Core.csproj" />
+    <None Include="..\..\native\libwim-15.dll" Link="libwim-15.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

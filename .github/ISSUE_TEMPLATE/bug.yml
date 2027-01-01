@@ -1,0 +1,33 @@
+name: Ошибка · Bug
+description: Что-то не сработало · Something went wrong
+body:
+  - type: input
+    id: windows
+    attributes:
+      label: Версия Windows и версия «Наката»
+      placeholder: Windows 11 25H2, Накат 1.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Режим
+      options:
+        - Загрузочная флешка
+        - Другой диск
+        - Этот компьютер
+        - Другое
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что произошло
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Журнал
+      description: Настройки → Открыть журнал. Проверьте, что в тексте нет личных данных.
+      render: text

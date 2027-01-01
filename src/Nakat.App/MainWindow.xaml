@@ -1,0 +1,443 @@
+<Window x:Class="Nakat.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:Nakat.App.Controls"
+        xmlns:l="clr-namespace:Nakat.App"
+        Title="{l:T 'Накат'}" Icon="Assets/Nakat.ico"
+        Width="1000" Height="740" MinWidth="860" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="{StaticResource UiFont}" FontSize="14"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <l:HideConverter x:Key="Hide" />
+        <l:EqualsConverter x:Key="Is" />
+        <l:TranslateConverter x:Key="Translate" />
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="268" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <!-- Метка выбранного режима: одна на всё меню, переезжает между строками -->
+        <Canvas x:Name="NavLayer" IsHitTestVisible="False" Panel.ZIndex="1">
+            <Rectangle x:Name="NavMark" Canvas.Left="12" Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Fill="{DynamicResource AccentFillColorDefaultBrush}">
+                <Rectangle.RenderTransform><TranslateTransform x:Name="NavShift" /></Rectangle.RenderTransform>
+            </Rectangle>
+        </Canvas>
+
+        <!-- Режимы -->
+        <DockPanel Margin="12,20,12,16">
+            <StackPanel DockPanel.Dock="Bottom" IsEnabled="{Binding IsIdle}">
+                <RadioButton x:Name="SettingsTab" Style="{StaticResource Mode}" GroupName="Mode" Tag="&#xE713;" AutomationProperties.Name="{l:T 'Настройки'}"
+                             IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Settings}">
+                    <TextBlock Style="{StaticResource Body}" Text="{l:T 'Настройки'}" />
+                </RadioButton>
+            </StackPanel>
+            <StackPanel IsEnabled="{Binding IsIdle}">
+                <TextBlock Margin="12,0,0,16" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Text="{l:T 'Накат'}"
+                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <RadioButton Style="{StaticResource Mode}" GroupName="Mode" Tag="&#xE88E;" AutomationProperties.Name="{l:T 'Загрузочная флешка'}"
+                             x:Name="FlashTab" IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Flash}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Body}" Text="{l:T 'Загрузочная флешка'}" />
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Windows, Linux, любой образ'}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Mode}" GroupName="Mode" Tag="&#xEDA2;" AutomationProperties.Name="{l:T 'Другой диск'}"
+                             x:Name="InstallTab" IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Install}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Body}" Text="{l:T 'Другой диск'}" />
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Windows без флешки'}" />
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton Style="{StaticResource Mode}" GroupName="Mode" Tag="&#xE977;" AutomationProperties.Name="{l:T 'Этот компьютер'}"
+                             x:Name="ReinstallTab" IsChecked="{Binding Page, Converter={StaticResource Is}, ConverterParameter=Reinstall}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource Body}" Text="{l:T 'Этот компьютер'}" />
+                        <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Переустановка поверх'}" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Форма -->
+        <Grid Grid.Column="1" Visibility="{Binding IsForm, Converter={StaticResource Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer x:Name="FormScroll" VerticalScrollBarVisibility="Auto" Padding="0" Focusable="False">
+                <StackPanel x:Name="FormBody" Margin="20,22,32,24" MaxWidth="700" HorizontalAlignment="Stretch">
+                    <TextBlock Style="{StaticResource Heading}" Text="{Binding Heading}" />
+                    <TextBlock Style="{StaticResource Lead}" Margin="0,6,0,0" Text="{Binding Lead}" />
+
+                    <!-- Образ -->
+                    <TextBlock Style="{StaticResource Section}" Text="{l:T 'Образ'}" />
+                    <Border Style="{StaticResource Panel}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="36" />
+                                <ColumnDefinition />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Style="{StaticResource Icon}" HorizontalAlignment="Left" Text="&#xE958;" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding ImageTitle}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{Binding ImageInfo}" />
+                            </StackPanel>
+                            <Button Grid.Column="2" Content="{Binding PickText}" Click="OnPickIso" VerticalAlignment="Center" MinWidth="110" />
+                        </Grid>
+                    </Border>
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,8,0,0" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                               Text="{Binding ImageError}" Visibility="{Binding HasImageError, Converter={StaticResource Show}}" />
+                    <c:PlainItems ItemsSource="{Binding Suggestions}" Margin="0,8,0,0" Focusable="False" Visibility="{Binding HasImage, Converter={StaticResource Hide}}">
+                        <c:PlainItems.ItemTemplate>
+                            <DataTemplate>
+                                <Button Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OnSuggestion" Tag="{Binding Path}">
+                                    <TextBlock TextTrimming="CharacterEllipsis" Text="{Binding Text}" />
+                                </Button>
+                            </DataTemplate>
+                        </c:PlainItems.ItemTemplate>
+                    </c:PlainItems>
+
+                    <!-- Редакция -->
+                    <StackPanel Visibility="{Binding ShowEditions, Converter={StaticResource Show}}">
+                        <TextBlock Style="{StaticResource Section}" Text="{l:T 'Редакция'}" />
+                        <CheckBox Margin="0,0,0,8" IsChecked="{Binding PresetEdition}" Visibility="{Binding IsFlash, Converter={StaticResource Show}}" Content="{l:T 'Выбрать редакцию заранее'}" />
+                        <ComboBox ItemsSource="{Binding Editions}" SelectedItem="{Binding Edition}" DisplayMemberPath="DisplayName" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:T 'Редакция Windows'}"
+                                  Visibility="{Binding ShowEditionList, Converter={StaticResource Show}}" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0" Text="{Binding EditionHint}" />
+                    </StackPanel>
+
+                    <!-- Диск -->
+                    <StackPanel Visibility="{Binding NeedsDisk, Converter={StaticResource Show}}">
+                        <TextBlock Style="{StaticResource Section}" Text="{Binding DiskSection}" />
+                        <ListBox ItemsSource="{Binding Disks}" SelectedItem="{Binding Disk}" ItemContainerStyle="{StaticResource DiskRow}" BorderThickness="0" Background="Transparent" Padding="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled" PreviewMouseWheel="OnListWheel" AutomationProperties.Name="{l:T 'Диски'}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="36" />
+                                            <ColumnDefinition />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource Icon}" HorizontalAlignment="Left" Text="{Binding Glyph}" />
+                                        <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                            <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding Name}" />
+                                            <TextBlock Style="{StaticResource Caption}" Text="{Binding Info}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Style="{StaticResource Body}" VerticalAlignment="Center" Text="{Binding Size}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <Border Style="{StaticResource Panel}" Visibility="{Binding NoDisks, Converter={StaticResource Show}}">
+                            <TextBlock Style="{StaticResource Body}" Text="{Binding NoDisksText}" />
+                        </Border>
+                        <CheckBox Margin="0,8,0,0" IsChecked="{Binding ShowInternal}" Content="{l:T 'Показать и внутренние диски'}" Visibility="{Binding IsFlash, Converter={StaticResource Show}}" />
+                    </StackPanel>
+
+                    <!-- Что делать со старой Windows -->
+                    <StackPanel Visibility="{Binding IsReinstall, Converter={StaticResource Show}}">
+                        <TextBlock Style="{StaticResource Section}" Text="{l:T 'Что сделать с текущей Windows'}" />
+                        <RadioButton GroupName="Old" IsChecked="{Binding OldMode, Converter={StaticResource Is}, ConverterParameter=Keep}" Margin="0,0,0,10">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Чистая установка, старые файлы — в Windows.old'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Программы придётся поставить заново. Документы, фото и загрузки можно будет забрать из папки Windows.old.'}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Old" IsChecked="{Binding OldMode, Converter={StaticResource Is}, ConverterParameter=Wipe}" Margin="0,0,0,10">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Чистая установка, удалить всё'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'С системного диска исчезнут программы и все файлы всех пользователей. Вернуть их будет нельзя.'}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Old" IsChecked="{Binding OldMode, Converter={StaticResource Is}, ConverterParameter=Upgrade}">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Обновить, сохранив программы и файлы'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Запустит установщик Microsoft с этого ISO. Это медленнее, зато всё останется на местах. Нужен ISO на языке вашей Windows.'}" />
+                            </StackPanel>
+                        </RadioButton>
+                    </StackPanel>
+
+                    <!-- Требования Windows 11 -->
+                    <StackPanel l:Motion.Appear="True" Visibility="{Binding ShowRequirements, Converter={StaticResource Show}}">
+                        <TextBlock Style="{StaticResource Section}" Text="{l:T 'Требования Windows 11'}" />
+                        <StackPanel Visibility="{Binding ShowBypass, Converter={StaticResource Show}}">
+                            <RadioButton GroupName="Bypass" IsChecked="{Binding Bypass, Converter={StaticResource Is}, ConverterParameter=False}" Margin="0,0,0,10">
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Style="{StaticResource Body}" Text="{l:T 'Обычная установка'}" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Установщик Microsoft сам проверит TPM, Secure Boot, память и процессор.'}" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton GroupName="Bypass" IsChecked="{Binding Bypass, Converter={StaticResource Is}, ConverterParameter=True}" Margin="0,0,0,10">
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Style="{StaticResource Body}" Text="{l:T 'С обходом проверок'}" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="{Binding BypassText}" />
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="{Binding CompatibilityText}" />
+                    </StackPanel>
+
+                    <!-- Какая Windows -->
+                    <StackPanel l:Motion.Appear="True" Visibility="{Binding ShowFirstRun, Converter={StaticResource Show}}">
+                        <TextBlock Style="{StaticResource Section}" Text="{l:T 'Какая Windows'}" />
+                        <RadioButton GroupName="Light" IsChecked="{Binding Light, Converter={StaticResource Is}, ConverterParameter=False}" Margin="0,0,0,10">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Обычная'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Ровно такая, как её выпустила Microsoft.'}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton GroupName="Light" IsChecked="{Binding Light, Converter={StaticResource Is}, ConverterParameter=True}" Margin="0,0,0,10">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Облегчённая'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Без новостей, Clipchamp, Teams, Copilot, рекламы и виджетов, с минимумом телеметрии. Защитник, обновления и магазин остаются, убранное можно вернуть из Microsoft Store.'}" />
+                            </StackPanel>
+                        </RadioButton>
+                        <CheckBox Margin="0,4,0,0" IsChecked="{Binding Degdid}" IsEnabled="{Binding CanDegdid}">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Убрать идентификатор GDID (deGDID)'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{Binding DegdidText}" />
+                            </StackPanel>
+                        </CheckBox>
+                    </StackPanel>
+
+                    <!-- Настройки -->
+                    <StackPanel l:Motion.Appear="True" Visibility="{Binding ShowSettings, Converter={StaticResource Show}}">
+                        <TextBlock Style="{StaticResource Section}" Text="{l:T 'Настройки'}" />
+                        <CheckBox Margin="0,0,0,10" IsChecked="{Binding Verify}" Visibility="{Binding IsFlash, Converter={StaticResource Show}}">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Проверить после записи'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Прочитает флешку целиком и сверит каждый блок. Находит сбойные и поддельные флешки.'}" />
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox Margin="0,0,0,10" IsChecked="{Binding CopyDrivers}" Visibility="{Binding ShowDrivers, Converter={StaticResource Show}}">
+                            <StackPanel Margin="4,0,0,0">
+                                <TextBlock Style="{StaticResource Body}" Text="{l:T 'Перенести драйверы этого компьютера'}" />
+                                <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Wi‑Fi, видеокарта и звук заработают сразу. Не нужно, если диск поедет в другой компьютер.'}" />
+                            </StackPanel>
+                        </CheckBox>
+                        <StackPanel Visibility="{Binding ShowFirstRun, Converter={StaticResource Show}}">
+                            <CheckBox Margin="0,0,0,10" IsChecked="{Binding SkipQuestions}">
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Style="{StaticResource Body}" Text="{l:T 'Не задавать вопросы при первом запуске'}" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Лицензия Microsoft будет принята за вас, необязательный сбор данных выключен.'}" />
+                                </StackPanel>
+                            </CheckBox>
+                            <CheckBox Margin="0,0,0,10" IsChecked="{Binding UseRegional}">
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Style="{StaticResource Body}" Text="{l:T 'Взять раскладки, регион и часовой пояс отсюда'}" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="{Binding RegionalText}" />
+                                </StackPanel>
+                            </CheckBox>
+                            <TextBlock Style="{StaticResource Section}" Text="{l:T 'Пользователь'}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="{l:T 'Имя'}" />
+                                    <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" AutomationProperties.Name="{l:T 'Имя локального пользователя'}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" IsEnabled="{Binding HasUserName}">
+                                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="{l:T 'Пароль, если нужен'}" />
+                                    <PasswordBox x:Name="PasswordInput" MaxLength="127" PasswordChanged="OnPassword" AutomationProperties.Name="{l:T 'Пароль пользователя'}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="{l:T 'Имя компьютера'}" />
+                                    <TextBox Text="{Binding ComputerName, UpdateSourceTrigger=PropertyChanged}" MaxLength="15" AutomationProperties.Name="{l:T 'Имя компьютера'}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Margin="0,8,0,0" Style="{StaticResource Caption}" Text="{Binding UserNameHint}" />
+                            <CheckBox Margin="0,12,0,0" IsChecked="{Binding AutoLogon}" IsEnabled="{Binding HasUserName}">
+                                <StackPanel Margin="4,0,0,0">
+                                    <TextBlock Style="{StaticResource Body}" Text="{l:T 'Сразу открыть рабочий стол'}" />
+                                    <TextBlock Style="{StaticResource Caption}" Text="{l:T 'Первый вход Windows выполнит сама. Дальше она будет входить как обычно.'}" />
+                                </StackPanel>
+                            </CheckBox>
+                        </StackPanel>
+                        <StackPanel Margin="0,18,0,0" Visibility="{Binding ShowScheme, Converter={StaticResource Show}}">
+                            <TextBlock Style="{StaticResource Body}" Margin="0,0,0,6" Text="{l:T 'Где это будет загружаться'}" />
+                            <ComboBox ItemsSource="{Binding Schemes}" SelectedItem="{Binding Scheme}" HorizontalAlignment="Left" MinWidth="340" AutomationProperties.Name="{l:T 'Схема загрузки'}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock>
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource Translate}">
+                                                    <Binding />
+                                                    <Binding Path="Code" Source="{x:Static l:TExtension.Shared}" />
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="20,14,32,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,20,0" Text="{Binding Consequence}" />
+                    <Button Grid.Column="1" Style="{DynamicResource AccentButtonStyle}" Content="{Binding StartText}" IsEnabled="{Binding CanStart}" Click="OnStart" MinWidth="170" Height="36" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Настройки программы и сведения о ней -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsSettings, Converter={StaticResource Show}}">
+            <StackPanel l:Motion.Appear="True" Margin="20,22,32,24" MaxWidth="700">
+                <TextBlock Style="{StaticResource Heading}" Text="{l:T 'Настройки'}" />
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T 'Язык'}" />
+                <c:PlainItems ItemsSource="{Binding Languages}" Focusable="False">
+                    <c:PlainItems.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></c:PlainItems.ItemsPanel>
+                    <c:PlainItems.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Language" Content="{Binding Name}" IsChecked="{Binding IsSelected, Mode=OneWay}" Tag="{Binding Code}" Checked="OnLanguage" />
+                        </DataTemplate>
+                    </c:PlainItems.ItemTemplate>
+                </c:PlainItems>
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T 'Тема'}" />
+                <WrapPanel>
+                    <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="{l:T 'Как в Windows'}" IsChecked="{Binding Theme, Converter={StaticResource Is}, ConverterParameter=System}" />
+                    <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="{l:T 'Светлая'}" IsChecked="{Binding Theme, Converter={StaticResource Is}, ConverterParameter=Light}" />
+                    <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="{l:T 'Тёмная'}" IsChecked="{Binding Theme, Converter={StaticResource Is}, ConverterParameter=Dark}" />
+                </WrapPanel>
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T 'Стиль'}" />
+                <c:PlainItems ItemsSource="{Binding StyleChoices}" Focusable="False">
+                    <c:PlainItems.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></c:PlainItems.ItemsPanel>
+                    <c:PlainItems.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource StyleCard}" GroupName="Style" IsChecked="{Binding IsSelected, Mode=OneWay}" Tag="{Binding Key}" Checked="OnStyle" AutomationProperties.Name="{Binding Name}">
+                                <TextBlock Style="{StaticResource Body}" Text="{Binding Name}" />
+                            </RadioButton>
+                        </DataTemplate>
+                    </c:PlainItems.ItemTemplate>
+                </c:PlainItems>
+
+                <CheckBox Margin="0,8,0,0" IsChecked="{Binding Animations}" Content="{l:T 'Анимации'}" />
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T 'О программе'}" />
+                <Border Style="{StaticResource Panel}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Image Source="Assets/Nakat.ico" Width="40" Height="40" Margin="0,2,16,0" VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding ProductText}" />
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,2,0,0" Text="{l:T 'Ставит и переустанавливает Windows, быстро пишет загрузочные флешки.'}" />
+                            <TextBlock Style="{StaticResource Body}" Margin="0,12,0,0" Text="{Binding DeveloperText}" Visibility="{Binding HasRepository, Converter={StaticResource Show}}" />
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Content="GitHub" Tag="{Binding Repository}" Click="OnLink" Margin="0,0,8,0" Visibility="{Binding HasRepository, Converter={StaticResource Show}}" />
+                                <Button Content="{l:T 'Сообщить об ошибке'}" Tag="{Binding IssuesLink}" Click="OnLink" Margin="0,0,8,0" Visibility="{Binding HasRepository, Converter={StaticResource Show}}" />
+                                <Button Content="{l:T 'Открыть журнал'}" Click="OnOpenLog" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <TextBlock Style="{StaticResource Section}" Text="{l:T 'Чужие разработки внутри'}" />
+                <TextBlock Style="{StaticResource Body}" LineHeight="21" Text="{l:T 'wimlib, лицензия LGPL 2.1 или новее: распаковка LZX, XPRESS и LZMS. deGDID, автор yegors, лицензия MIT: удаление идентификатора GDID.'}" />
+                <WrapPanel Margin="0,10,0,0">
+                    <Button Content="wimlib.net" Tag="https://wimlib.net" Click="OnLink" Margin="0,0,8,0" />
+                    <Button Content="deGDID" Tag="https://github.com/yegors/deGDID" Click="OnLink" />
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Работа -->
+        <Grid Grid.Column="1" Visibility="{Binding IsWorking, Converter={StaticResource Show}}">
+            <Grid.RowDefinitions>
+                <RowDefinition />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                <StackPanel l:Motion.Appear="True" Margin="20,22,32,24" MaxWidth="700">
+                    <TextBlock Style="{StaticResource Heading}" Text="{Binding JobTitle}" />
+                    <TextBlock Style="{StaticResource Lead}" Margin="0,6,0,0" Text="{Binding JobTarget}" />
+
+                    <Grid Margin="0,28,0,12">
+                        <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="56" FontWeight="SemiBold" LineHeight="60" Typography.NumeralAlignment="Tabular"
+                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="{Binding PercentText}" />
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,8">
+                            <TextBlock Style="{StaticResource Body}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" Text="{Binding SpeedText}" />
+                            <TextBlock Style="{StaticResource Caption}" HorizontalAlignment="Right" Typography.NumeralAlignment="Tabular" Text="{Binding LeftText}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <c:DiskMap Height="106" Value="{Binding Fraction}" Checked="{Binding VerifyFraction}"
+                               Empty="{DynamicResource ControlFillColorTertiaryBrush}" Filled="{DynamicResource AccentFillColorDefaultBrush}" Verified="{DynamicResource SystemFillColorSuccessBrush}"
+                               AutomationProperties.Name="{l:T 'Карта диска'}" />
+                    <TextBlock Style="{StaticResource Caption}" Margin="0,10,0,0" Typography.NumeralAlignment="Tabular" Text="{Binding Detail}" />
+
+                    <Grid Margin="0,24,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition />
+                            <ColumnDefinition Width="220" />
+                        </Grid.ColumnDefinitions>
+                        <c:PlainItems ItemsSource="{Binding Steps}" Focusable="False">
+                            <c:PlainItems.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8" Opacity="{Binding Opacity}">
+                                        <TextBlock Style="{StaticResource Icon}" FontSize="14" Width="26" Text="{Binding Glyph}" />
+                                        <TextBlock Style="{StaticResource Body}" FontWeight="{Binding Weight}" Text="{Binding Title}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </c:PlainItems.ItemTemplate>
+                        </c:PlainItems>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Style="{StaticResource Caption}" Margin="0,0,0,6" Text="{Binding CoresText}" />
+                            <c:CoreMeter x:Name="Cores" Height="56" Track="{DynamicResource ControlFillColorTertiaryBrush}" Bar="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </StackPanel>
+                    </Grid>
+                    <Expander Header="{l:T 'Журнал'}" Margin="0,16,0,0">
+                        <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12" MaxHeight="220" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" TextChanged="OnLogChanged" />
+                    </Expander>
+                </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Row="1" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" Padding="20,14,32,16">
+                <Grid>
+                    <TextBlock Style="{StaticResource Body}" VerticalAlignment="Center" Margin="0,0,180,0" Text="{Binding WorkNote}" />
+                    <Button HorizontalAlignment="Right" Content="{Binding CancelText}" IsEnabled="{Binding CanCancel}" Click="OnCancel" MinWidth="150" Height="36" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Итог -->
+        <Grid Grid.Column="1" Visibility="{Binding IsResult, Converter={StaticResource Show}}">
+            <StackPanel l:Motion.Appear="True" Margin="20,22,32,24" MaxWidth="700">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock x:Name="ResultIcon" Style="{StaticResource Icon}" FontSize="26" Margin="0,2,14,0" Text="{Binding ResultGlyph}" Foreground="{Binding ResultBrush}" />
+                    <TextBlock Style="{StaticResource Heading}" Text="{Binding ResultTitle}" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Body}" Margin="0,14,0,0" LineHeight="21" Text="{Binding ResultText}" />
+                <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+                    <Button Style="{DynamicResource AccentButtonStyle}" Content="{Binding ResultAction}" Click="OnResultAction" MinWidth="170" Height="36" Margin="0,0,8,0" />
+                    <Button Content="{l:T 'К началу'}" Click="OnBack" MinWidth="110" Height="36" Visibility="{Binding ShowBack, Converter={StaticResource Show}}" />
+                </StackPanel>
+                <Expander Header="{l:T 'Журнал'}" Margin="0,28,0,0">
+                    <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" FontSize="12" MaxHeight="300" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                </Expander>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

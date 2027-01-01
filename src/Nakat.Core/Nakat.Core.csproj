@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Nakat.Core</RootNamespace>
+    <AssemblyName>Nakat.Core</AssemblyName>
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Lang\*.json" LogicalName="lang.%(Filename).json" />
+    <EmbeddedResource Include="Deploy\Scripts\light.ps1" LogicalName="light.ps1" />
+    <EmbeddedResource Include="Deploy\Scripts\start-degdid.ps1" LogicalName="start-degdid.ps1" />
+    <EmbeddedResource Include="..\..\native\degdid\degdid.ps1" LogicalName="degdid.ps1" />
+    <EmbeddedResource Include="..\..\native\degdid\LICENSE" LogicalName="degdid-license.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Nakat.Tests" />
+    <InternalsVisibleTo Include="Nakat.Agent" />
+  </ItemGroup>
+</Project>

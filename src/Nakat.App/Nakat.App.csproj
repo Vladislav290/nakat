@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Nakat.App</RootNamespace>
+    <AssemblyName>Nakat</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Nakat.ico</ApplicationIcon>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- Файл сам распаковывается во временную папку. Без этого WPF в .NET 11.0.1 падает при запуске:
+         DirectWriteForwarder.dll не загружается прямо из единого файла. -->
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <DebugType>none</DebugType>
+    <!-- NETSDK1244 советует отказаться от самораспаковки: причина, почему нельзя, описана выше. -->
+    <NoWarn>$(NoWarn);WPF0001;NETSDK1244</NoWarn>
+    <Description>Установка и переустановка Windows, быстрая запись флешек</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Nakat.Core\Nakat.Core.csproj" />
+    <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" Condition="'$(RepositoryUrl)' != ''" />
+    <Resource Include="Assets\Nakat.ico" />
+    <EmbeddedResource Include="..\..\native\libwim-15.dll" LogicalName="libwim-15.dll" />
+    <EmbeddedResource Include="..\..\native\COPYING.LGPL.txt" LogicalName="LICENSE-wimlib.txt" />
+    <!-- Программа для WinPE собирается заранее, см. build.ps1 -->
+    <EmbeddedResource Include="$(NakatAgentPath)" LogicalName="Nakat.Agent.exe" Condition="'$(NakatAgentPath)' != ''" />
+  </ItemGroup>
+</Project>
