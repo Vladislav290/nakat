@@ -38,6 +38,8 @@ internal sealed class AgentFiles : IDisposable
         source.CopyTo(target);
     }
 
+    public static AgentFiles CreateEmpty(string name) => new(CreateProtected(name));
+
     public static AgentFiles Extract()
     {
         var files = new AgentFiles(CreateProtected("NakatPe"));

@@ -73,6 +73,8 @@ public sealed class ReinstallRunner(ReinstallPlan plan, string? storageDrivers, 
                 _report.Begin(2);
                 DeploySteps.Apply(image.Wim!, edition.Index, _root, _report, ct);
                 DeploySteps.WriteAnswerFile(_root, plan.Setup, plan.Architecture, plan.Language, _report);
+                string payload = Path.Combine(_work, ReinstallPlan.Payload);
+                if (Directory.Exists(payload)) PlaybookFiles.CopyTo(payload, _root);
 
                 string drivers = Path.Combine(_work, "drivers");
                 _report.Begin(3, Directory.Exists(drivers) ? T("Добавляю драйверы") : "");
@@ -215,7 +217,7 @@ public sealed class ReinstallRunner(ReinstallPlan plan, string? storageDrivers, 
         _report.Log(T("Прежняя Windows на месте"));
 
         // Недоустановленная система занимает до 15 ГБ. Журнал оставляем, остальное удаляем.
-        foreach (string name in new[] { "failed", "drivers", "boot.wim", "boot.sdi", "bcd.txt", plan.ImageFile }) TryDelete(Path.Combine(_work, name));
+        foreach (string name in new[] { "failed", "drivers", ReinstallPlan.Payload, "boot.wim", "boot.sdi", "bcd.txt", plan.ImageFile }) TryDelete(Path.Combine(_work, name));
     }
 
     void TryDelete(string path)

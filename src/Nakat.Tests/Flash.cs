@@ -33,9 +33,10 @@ internal static unsafe partial class Program
         DiskInfo disk = VirtualDisk(number);
         FlashPlanner.TreatAsIndivisible = table.EndsWith("exfat");
         using IsoImage iso = IsoImage.Open(isoPath);
+        (Nakat.Core.Deploy.SetupOptions setup, string? payload) = WithPlaybook(TestSetup);
         var sw = Stopwatch.StartNew();
         FlashPlan plan = FlashPlanner.Create(iso, FlashPlanner.DetectMode(iso), disk.Size, disk.SectorSize,
-            new FlashOptions { Table = table.StartsWith("gpt") ? FlashTable.Gpt : FlashTable.Mbr, AnswerFile = Nakat.Core.Deploy.AnswerFile.Build(TestSetup with { BypassRequirements = true }, "x64", "en-US", true) });
+            new FlashOptions { Table = table.StartsWith("gpt") ? FlashTable.Gpt : FlashTable.Mbr, AnswerFile = Nakat.Core.Deploy.AnswerFile.Build(setup with { BypassRequirements = true }, "x64", "en-US", true), Payload = payload });
         Console.WriteLine($"план за {sw.ElapsedMilliseconds} мс: {plan.Summary}; записать {plan.Image.BytesToWrite / 1e9:F2} ГБ; разделов {plan.Partitions.Count}");
         double next = 2;
         var clock = Stopwatch.StartNew();

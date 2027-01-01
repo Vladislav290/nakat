@@ -65,7 +65,7 @@ public sealed class TranslateConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] types, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
-/// <summary>{l:T 'Русский текст'} — строка, которая сама меняется вместе с языком.</summary>
+/// <summary>Разметка l:T с русским текстом — строка, которая сама меняется вместе с языком.</summary>
 public sealed class TExtension(string key) : MarkupExtension
 {
     public sealed class Source : System.ComponentModel.INotifyPropertyChanged

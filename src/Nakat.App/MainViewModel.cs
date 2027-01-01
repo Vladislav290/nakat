@@ -25,6 +25,8 @@ public sealed class LanguageChoice(string code, string name) : INotifyPropertyCh
     public override string ToString() => Name;
 }
 public enum OldWindows { Keep, Wipe, Upgrade }
+/// <summary>Какой будет новая Windows: обычной, облегчённой или с плейбуком AME.</summary>
+public enum WindowsKind { Plain, Light, Playbook }
 public enum AppView { Form, Working, Result }
 public enum ResultKind { Done, Failed, ReadyToReboot }
 
@@ -110,10 +112,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         Preferences p = Preferences.Current;
         _verify = p.Verify; _copyDrivers = p.CopyDrivers; _skipQuestions = p.SkipQuestions; _useRegional = p.UseRegional;
-        _autoLogon = p.AutoLogon; _light = p.Light; _computerName = p.ComputerName;
+        _autoLogon = p.AutoLogon; _kind = p.Light ? WindowsKind.Light : WindowsKind.Plain; _computerName = p.ComputerName;
         // По умолчанию — то же имя, что и сейчас: тогда после установки сразу откроется рабочий стол.
         _userName = p.UserName ?? (AnswerFile.ValidateUserName(Environment.UserName) is null ? Environment.UserName : "");
-        Loc.Changed += () => { RefreshChoices(); RaiseAll(); };
+        Playbook = new PlaybookViewModel(RaiseAll);
+        Loc.Changed += () => { RefreshChoices(); Playbook.OptionChanged(); };
         Regional = ReadRegional();
         FirmwareIsUefi = Firmware.IsUefi;
         CurrentEdition = Microsoft.Win32.Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "EditionID", "") as string ?? "";
@@ -211,7 +214,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     {
         Preferences p = Preferences.Current;
         p.Verify = Verify; p.CopyDrivers = CopyDrivers; p.SkipQuestions = SkipQuestions; p.UseRegional = UseRegional;
-        p.AutoLogon = AutoLogon; p.Light = Light; p.ComputerName = ComputerName; p.UserName = UserName;
+        p.AutoLogon = AutoLogon; p.Light = Kind == WindowsKind.Light; p.ComputerName = ComputerName; p.UserName = UserName;
         p.Save();
     }
 
@@ -335,7 +338,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     OldWindows _oldMode = OldWindows.Keep;
     bool _verify = true, _copyDrivers = true, _bypass, _skipQuestions = true, _useRegional = true;
-    bool _presetEdition, _autoLogon, _light, _degdid;
+    bool _presetEdition, _autoLogon, _degdid;
+    WindowsKind _kind;
     string _userName, _computerName, _password = "", _scheme;
     readonly Compatibility _compatibility = Compatibility.Current();
 
@@ -349,7 +353,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public string Password { get => _password; set => Set(ref _password, value); }
     public string ComputerName { get => _computerName; set => Set(ref _computerName, value); }
     public bool AutoLogon { get => _autoLogon; set => Set(ref _autoLogon, value); }
-    public bool Light { get => _light; set => Set(ref _light, value); }
+    public WindowsKind Kind { get => _kind; set => Set(ref _kind, value); }
+    public PlaybookViewModel Playbook { get; }
+    public bool UsesPlaybook => ShowFirstRun && Kind == WindowsKind.Playbook;
+    string? PlaybookProblem => !UsesPlaybook ? null : Playbook.Problem(_image!.Editions[0].Version.Build, _image.Editions[0].Architecture, HasUserName);
     public bool Degdid { get => _degdid; set => Set(ref _degdid, value); }
     public bool HasUserName => _userName.Length > 0;
     public bool CanDegdid => HasUserName;
@@ -400,7 +407,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
         Password = ShowFirstRun && HasUserName ? _password : "",
         AutoLogon = ShowFirstRun && HasUserName && AutoLogon,
         ComputerName = ShowFirstRun ? _computerName : "",
-        Light = ShowFirstRun && Light,
+        Light = ShowFirstRun && Kind == WindowsKind.Light,
+        Playbook = UsesPlaybook && Playbook.HasFile ? Playbook.ToSetup() : null,
         Degdid = ShowFirstRun && CanDegdid && Degdid,
         PresetImage = IsFlash && ShowFirstRun && PresetEdition ? _edition?.Index ?? 0 : 0,
     };
@@ -420,6 +428,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
             if (_image is null) return T("Сначала выберите ISO.");
             if (Mode != AppMode.Flash && !Windows) return T("В этом ISO нет Windows. Его можно только записать на флешку.");
             if (InputError is { } e && ShowFirstRun) return e;
+            if (PlaybookProblem is { } problem) return problem;
             if (CannotRun) return T("Процессор этого компьютера не запустит эту Windows. Возьмите Windows 10 или более старую Windows 11.");
             if (NeedsDisk)
             {
@@ -437,7 +446,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
 
     public bool CanStart => !_loading && HasImage && (IsFlash || Windows) && (!NeedsDisk || _disk is { CanSelect: true })
-        && !CannotRun && (!ShowFirstRun || InputError is null) && (!ShowEditions || _edition is not null);
+        && !CannotRun && (!ShowFirstRun || InputError is null) && PlaybookProblem is null && (!ShowEditions || _edition is not null);
 
     // ------------------------------------------------ Работа
 

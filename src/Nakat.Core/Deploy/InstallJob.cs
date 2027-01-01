@@ -6,7 +6,7 @@ using Nakat.Core.Wim;
 
 namespace Nakat.Core.Deploy;
 
-public sealed record InstallRequest(string IsoPath, int ImageIndex, DiskInfo Disk, bool Uefi, SetupOptions Setup, bool CopyDrivers);
+public sealed record InstallRequest(string IsoPath, int ImageIndex, DiskInfo Disk, bool Uefi, SetupOptions Setup, bool CopyDrivers, string? Payload = null);
 
 /// <summary>Общие шаги развёртывания: одинаковы для установки на другой диск и для переустановки из WinPE.</summary>
 public static class DeploySteps
@@ -129,6 +129,7 @@ public sealed class InstallJob(InstallRequest request, Action<JobProgress>? onPr
             _report.Begin(2);
             DeploySteps.Apply(wim, edition.Index, windows + "\\", _report, ct);
             DeploySteps.WriteAnswerFile(windows + "\\", request.Setup, edition.Architecture, edition.Language, _report);
+            if (request.Payload is { } payload) PlaybookFiles.CopyTo(payload, windows + "\\");
 
             _report.Begin(3, request.CopyDrivers ? T("Сохраняю драйверы этого компьютера") : "");
             if (request.CopyDrivers)

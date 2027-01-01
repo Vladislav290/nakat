@@ -25,6 +25,8 @@ public sealed record SetupOptions
     public bool Light { get; init; }
     /// <summary>После первого входа запустить deGDID. Работает только с локальным пользователем: вход в аккаунт Microsoft он закрывает.</summary>
     public bool Degdid { get; init; }
+    /// <summary>Плейбук AME, который применится после первого входа.</summary>
+    public PlaybookSetup? Playbook { get; init; }
     /// <summary>Номер редакции в образе для флешки. 0 — установщик спросит.</summary>
     public int PresetImage { get; init; }
 
@@ -83,7 +85,7 @@ public static class AnswerFile
         string arch = architecture switch { "x86" => "x86", "ARM64" => "arm64", _ => "amd64" };
         var root = new XElement(Ns + "unattend", new XAttribute(XNamespace.Xmlns + "wcm", Wcm));
 
-        bool local = o.HasUser, degdid = o.Degdid && local, known = Regex.IsMatch(language, "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})+$");
+        bool local = o.HasUser, degdid = o.Degdid && local, playbook = o.Playbook is not null && local, known = Regex.IsMatch(language, "^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})+$");
         // Вопрос о языке и раскладке пропадает, только если ответы на него есть. Без своих берём язык самого образа.
         RegionalSettings? region = o.Regional ?? (o.SkipQuestions && known ? new RegionalSettings(language, language, language, "") : null);
 
@@ -117,7 +119,7 @@ public static class AnswerFile
         if (local || o.SkipQuestions) commands.Add(@"reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\OOBE /v BypassNRO /t REG_DWORD /d 1 /f");
         if (o.AutoLogon && local) commands.Add(@"reg add HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System /v EnableFirstLogonAnimation /t REG_DWORD /d 0 /f");
         if (o.Light) commands.Add(SetupScripts.Run("Light"));
-        if (degdid) commands.Add(SetupScripts.Run("Unpack"));
+        if (degdid || playbook) commands.Add(SetupScripts.Run("Unpack"));
 
         var specialize = new List<XElement>();
         if (commands.Count > 0) specialize.Add(Component("Microsoft-Windows-Deployment", arch, Commands(commands)));
@@ -142,7 +144,8 @@ public static class AnswerFile
         if (local && o.AutoLogon)
             first.Add(@"cmd /c reg add ""HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"" /v AutoAdminLogon /t REG_SZ /d 0 /f & reg delete ""HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"" /v DefaultPassword /f & reg delete ""HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon"" /v AutoLogonCount /f");
         if (o.Password.Length > 0) first.Add(@"cmd /c del /f /q ""%windir%\Panther\unattend.xml"" ""%windir%\Panther\unattend-original.xml""");
-        if (degdid) first.Add(SetupScripts.Start);
+        if (playbook) first.Add(SetupScripts.Start("start-playbook"));
+        if (degdid) first.Add(SetupScripts.Start("start-degdid"));
         if (local && first.Count > 0)
             shell.Add(new XElement(Ns + "FirstLogonCommands", first.Select((c, i) => new XElement(Ns + "SynchronousCommand", new XAttribute(Wcm + "action", "add"),
                 new XElement(Ns + "CommandLine", c), new XElement(Ns + "Order", i + 1)))));
@@ -161,7 +164,7 @@ public static class AnswerFile
                     new XElement(Ns + "Name", o.UserName)))));
         if (shell.Count > 0) oobe.Add(Component("Microsoft-Windows-Shell-Setup", arch, [.. shell]));
         if (oobe.Count > 0) root.Add(Pass("oobeSystem", [.. oobe]));
-        if (o.Light || degdid) root.Add(SetupScripts.Extensions(o.Light, degdid));
+        if (o.Light || degdid || playbook) root.Add(SetupScripts.Extensions(o.Light, degdid, playbook ? o.Playbook : null));
 
         return "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n" + root;
     }

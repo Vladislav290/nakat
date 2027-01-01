@@ -45,6 +45,8 @@ public sealed record ReinstallPlan
 
     /// <summary>Рабочая папка в корне переустанавливаемого диска.</summary>
     public const string Folder = "$Nakat";
+    /// <summary>Движок и файлы плейбука внутри рабочей папки.</summary>
+    public const string Payload = "payload";
 }
 
 [JsonSourceGenerationOptions(WriteIndented = true)]

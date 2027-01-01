@@ -28,6 +28,7 @@ Optional extras:
 
 - **Windows 11 requirement bypass** for USB drives: TPM, Secure Boot, memory, processor, storage. The program checks this computer and tells you what is missing. Nothing helps a processor without SSE4.2 and POPCNT.
 - **Light Windows**: no news, Clipchamp, Teams, Copilot, widgets or ads, and minimal telemetry. Defender, updates and the Microsoft Store stay. [Exactly what changes](docs/light-windows.md).
+- **AME playbook** after the first sign-in: [FSOS-X](https://fsosx.com) with one click, ReviOS or any other `.apbx` file. You see every playbook option in advance. [How it works](docs/playbooks.md).
 - **GDID removal** with [deGDID](https://github.com/yegors/deGDID). It breaks Microsoft account sign-in, the Store, Xbox and OneDrive, so it is off by default.
 
 ## How fast
@@ -59,11 +60,14 @@ Tested on virtual disks with Windows 11 26H2 (build 26300.9457):
 - The USB drive boots in UEFI and in older BIOS, and Microsoft's installer sees every edition on it. A real Linux image was written byte for byte.
 - Reinstalling in place keeps the old Windows. With a damaged ISO, and with a power loss in the middle of a rollback, the previous system came back without losses. The full path inside WinPE was run with a reduced image.
 - If the disk disconnects while being written, the program stops and explains what to do.
+- First start in VirtualBox: Windows asked nothing and signed in to the desktop by itself, and the light setup removed its list of apps. With internet connected, Windows downloads updates first and may bring Copilot back.
+- FSOS-X 13.0 was applied completely and without errors, and deGDID ran after it. The saved password is gone from the setup files.
+- The USB drive and the in-place reinstall pass the playbook to the new Windows unchanged.
 
 Not tested yet:
 
 - writing to a real USB drive and installing to a real disk;
-- the first start of Windows with the light setup, automatic sign-in and deGDID;
+- playbooks other than FSOS-X: only reading them was checked;
 - the upgrade that keeps programs, beyond opening Microsoft's installer;
 - the refusal to reinstall on a BitLocker-encrypted disk.
 <!-- /CHECKS -->

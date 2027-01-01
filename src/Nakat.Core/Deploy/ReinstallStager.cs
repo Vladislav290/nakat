@@ -10,7 +10,7 @@ using Nakat.Core.Wim;
 
 namespace Nakat.Core.Deploy;
 
-public sealed record ReinstallRequest(string IsoPath, int ImageIndex, bool KeepOldFiles, SetupOptions Setup, bool CopyDrivers, string AgentFolder);
+public sealed record ReinstallRequest(string IsoPath, int ImageIndex, bool KeepOldFiles, SetupOptions Setup, bool CopyDrivers, string AgentFolder, string? Payload = null);
 
 /// <summary>Какую Windows переустанавливаем. По умолчанию текущую, в тестах — на виртуальном диске.</summary>
 public sealed record OsTarget(string Root, VolumeInfo SystemVolume, string Firmware, string? BcdStore)
@@ -94,6 +94,13 @@ public sealed class ReinstallStager(ReinstallRequest request, OsTarget target, A
             _report.Begin(2, request.CopyDrivers ? T("Сохраняю драйверы") : "");
             string drivers = Path.Combine(Work, "drivers");
             bool haveDrivers = request.CopyDrivers && DeploySteps.ExportDrivers(drivers, _report, ct) > 0;
+
+            if (request.Payload is { } payload)
+            {
+                DirectoryInfo store = Directory.CreateDirectory(Path.Combine(Work, ReinstallPlan.Payload));
+                Protect(store);
+                foreach (string file in Directory.EnumerateFiles(payload)) File.Copy(file, Path.Combine(store.FullName, Path.GetFileName(file)), true);
+            }
 
             _report.Begin(3, T("Извлекаю WinPE"));
             string temp = Path.Combine(Work, "pe");

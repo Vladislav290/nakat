@@ -109,7 +109,10 @@ public partial class MainWindow : Window
             _ = DragQueryFile(w, 0, path, path.Length);
             DragFinish(w);
             handled = true;
-            if (_vm.IsForm) _ = _vm.LoadImage(new string(path, 0, (int)length));
+            string file = new(path, 0, (int)length);
+            if (!_vm.IsForm) return 0;
+            if (!file.EndsWith(".apbx", StringComparison.OrdinalIgnoreCase)) _ = _vm.LoadImage(file);
+            else { _vm.Kind = WindowsKind.Playbook; _ = _vm.Playbook.Load(file); }
         }
         return 0;
     }
@@ -128,6 +131,25 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Title = T("Выберите образ"), Filter = T("Образы дисков (*.iso;*.img)|*.iso;*.img|Все файлы|*.*") };
         if (dialog.ShowDialog(this) == true) await _vm.LoadImage(dialog.FileName);
     }
+
+    async void OnPickPlaybook(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Title = T("Выберите плейбук"), Filter = T("Плейбуки AME (*.apbx)|*.apbx|Все файлы|*.*") };
+        if (dialog.ShowDialog(this) == true) await _vm.Playbook.Load(dialog.FileName);
+    }
+
+    async void OnDownloadFsos(object sender, RoutedEventArgs e) => await _vm.Playbook.DownloadFsos();
+    async void OnDownloadEngine(object sender, RoutedEventArgs e) => await _vm.Playbook.DownloadEngine();
+
+    /// <summary>Распаковка плейбука занимает до полуминуты, поэтому идёт уже внутри работы.</summary>
+    AgentFiles? PreparePlaybook(Playbook? playbook)
+    {
+        if (playbook is null) return null;
+        Log(F($"Готовлю плейбук {playbook.Name} {playbook.Version}"));
+        return PlaybookPayload.Create(playbook);
+    }
+
+    Playbook? ChosenPlaybook => _vm.UsesPlaybook ? _vm.Playbook.File : null;
 
     async void OnSuggestion(object sender, RoutedEventArgs e) => await _vm.LoadImage((string)((Button)sender).Tag);
 
@@ -162,6 +184,7 @@ public partial class MainWindow : Window
             disk.IsExternal ? "" : T("Это внутренний диск, и я понимаю, что все данные на нём пропадут"), T("Стереть и записать"))) return;
 
         bool verify = _vm.Verify;
+        Playbook? playbook = ChosenPlaybook;
         var options = new FlashOptions { Table = _vm.FlashTable, Label = image.IsWindows ? LabelOf(image) : "", AnswerFile = image.IsWindows ? AnswerFile.Build(_vm.BuildSetup(), image.Editions[0].Architecture, image.Editions[0].Language, true) : null };
         string source = image.Iso.Path;
         FlashPlan? plan = null;
@@ -171,7 +194,8 @@ public partial class MainWindow : Window
         await RunJob(ct =>
         {
             DiskInfo now = DiskService.Revalidate(disk, source);
-            plan = FlashPlanner.Create(image.Iso, image.FlashMode, now.Size, now.SectorSize, options);
+            using AgentFiles? payload = PreparePlaybook(playbook);
+            plan = FlashPlanner.Create(image.Iso, image.FlashMode, now.Size, now.SectorSize, options with { Payload = payload?.Folder });
             Log(F($"{plan.Summary}; записать {Format.Size(plan.Image.BytesToWrite)}"));
             result = new FlashWriter(plan.Image, p => Post(() => _vm.ShowProgress(p))).WriteToDisk(now, verify, ct);
             Log(F($"Записано за {result.WriteTime.TotalSeconds:F0} с, {Format.Speed(result.WriteSpeed)}; проверка {result.VerifyTime.TotalSeconds:F0} с"));
@@ -203,7 +227,12 @@ public partial class MainWindow : Window
         string name = _vm.Edition.DisplayName;
         _vm.StartWork(T("Устанавливаю Windows"), F($"{name}, сборка {_vm.Edition.Build} → {disk.Model}"), T("Компьютером можно пользоваться. Не отключайте диск."), [.. InstallJob.Steps.Select(s => s.Title)]);
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        await RunJob(ct => new InstallJob(request, p => Post(() => _vm.ShowProgress(p)), Log).Run(ct), () =>
+        Playbook? playbook = ChosenPlaybook;
+        await RunJob(ct =>
+        {
+            using AgentFiles? payload = PreparePlaybook(playbook);
+            new InstallJob(request with { Payload = payload?.Folder }, p => Post(() => _vm.ShowProgress(p)), Log).Run(ct);
+        }, () =>
         {
             _vm.ShowResult(ResultKind.Done, T("Windows установлена"),
                 F($"{name} на диске «{disk.Model}», всё заняло {Format.Time(clock.Elapsed)}.\n\nПерезагрузите компьютер и выберите этот диск в меню загрузки: чаще всего его открывает F12, F11, F8 или Esc. Первый запуск займёт несколько минут."),
@@ -227,10 +256,12 @@ public partial class MainWindow : Window
         using AgentFiles agent = AgentFiles.Extract();
         var request = new ReinstallRequest(_vm.Image!.Iso.Path, _vm.Edition!.Index, keep, _vm.BuildSetup(), _vm.CopyDrivers, agent.Folder);
         ReinstallStager? stager = null;
+        Playbook? playbook = ChosenPlaybook;
         _vm.StartWork(T("Готовлю переустановку"), F($"{_vm.Edition.DisplayName}, сборка {_vm.Edition.Build}"), T("Текущая Windows пока не меняется, можно отменить."), [.. ReinstallStager.Steps.Select(s => s.Title)]);
         await RunJob(ct =>
         {
-            stager = new ReinstallStager(request, OsTarget.Current(), p => Post(() => _vm.ShowProgress(p)), Log);
+            using AgentFiles? payload = PreparePlaybook(playbook);
+            stager = new ReinstallStager(request with { Payload = payload?.Folder }, OsTarget.Current(), p => Post(() => _vm.ShowProgress(p)), Log);
             stager.Run(ct);
         }, () =>
         {

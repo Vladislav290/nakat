@@ -15,6 +15,8 @@ if ($Register) {
     exit 0
 }
 
+# A playbook changes services and restarts Windows, so it goes first. This task simply tries again at the next sign-in.
+if (Get-ScheduledTask -TaskName 'Nakat playbook' -ErrorAction SilentlyContinue) { exit 0 }
 for ($i = 0; $i -lt 120 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 5 }
 Start-Sleep -Seconds 20
 $attempt = 1 + @(Get-Content -LiteralPath $log -ErrorAction SilentlyContinue | Where-Object { $_ -like '=== attempt *' }).Count

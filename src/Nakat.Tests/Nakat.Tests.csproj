@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Nakat.App\Services.cs" Link="Services.cs" />
+    <Compile Include="..\Nakat.App\Playbooks.cs" Link="Playbooks.cs" />
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
     <ProjectReference Include="..\Nakat.Core\Nakat.Core.csproj" />
     <None Include="..\..\native\libwim-15.dll" Link="libwim-15.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

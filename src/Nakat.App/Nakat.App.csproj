@@ -20,8 +20,11 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Nakat.Core\Nakat.Core.csproj" />
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" Condition="'$(RepositoryUrl)' != ''" />
     <Resource Include="Assets\Nakat.ico" />
+    <!-- Без WithCulture сборщик принял бы «.ru.» за языковой пакет -->
+    <EmbeddedResource Include="Assets\playbook.ru.json" LogicalName="playbook.ru.json" WithCulture="false" />
     <EmbeddedResource Include="..\..\native\libwim-15.dll" LogicalName="libwim-15.dll" />
     <EmbeddedResource Include="..\..\native\COPYING.LGPL.txt" LogicalName="LICENSE-wimlib.txt" />
     <!-- Программа для WinPE собирается заранее, см. build.ps1 -->

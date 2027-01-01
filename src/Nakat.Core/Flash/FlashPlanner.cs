@@ -21,6 +21,8 @@ public sealed record FlashOptions
     public string Label { get; init; } = "";
     /// <summary>Содержимое autounattend.xml или null.</summary>
     public string? AnswerFile { get; init; }
+    /// <summary>Папка с движком и плейбуком: попадает на флешку в папку nakat.</summary>
+    public string? Payload { get; init; }
 }
 
 public sealed record FlashPlan(DiskImagePlan Image, FlashMode Mode, IReadOnlyList<FlashPartition> Partitions, string Summary)
@@ -62,6 +64,10 @@ public static class FlashPlanner
         if (!tree.Walk().Any(x => !x.Node.IsDirectory)) throw new InvalidDataException(T("В ISO нет файлов: образ повреждён."));
         string label = Fat32Builder.CleanLabel(options.Label.Length > 0 ? options.Label : iso.Label);
         if (options.AnswerFile is { } answer) tree.Put("autounattend.xml", new MemoryReader(Encoding.UTF8.GetBytes(answer)), 0);
+
+        if (options.Payload is { } payload)
+            foreach (string file in Directory.EnumerateFiles(payload))
+                tree.Put($"{Deploy.PlaybookFiles.UsbFolder}\\{Path.GetFileName(file)}", new MemoryReader(File.ReadAllBytes(file)), 0);
 
         string summary = "FAT32";
         FsNode? data = null;

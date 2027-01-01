@@ -22,14 +22,27 @@ internal static unsafe partial class Program
 
     /// <summary>NAKAT_TEST_SETUP=full включает все настройки сразу.</summary>
     internal static readonly SetupOptions TestSetup = Environment.GetEnvironmentVariable("NAKAT_TEST_SETUP") == "full"
-        ? new() { UserName = "Nakat", Password = "Тест&<1>", AutoLogon = true, ComputerName = "NAKAT-PC", SkipQuestions = true, Regional = RegionalSettings.Current(), Light = true, Degdid = true, BypassRequirements = true, PresetImage = 1 }
+        ? new() { UserName = "Nakat", Password = Environment.GetEnvironmentVariable("NAKAT_TEST_PASSWORD") ?? "Тест&<1>", AutoLogon = true, ComputerName = "NAKAT-PC", SkipQuestions = true, Regional = RegionalSettings.Current(), Light = Environment.GetEnvironmentVariable("NAKAT_TEST_PLAYBOOK") is not { Length: > 0 }, Degdid = true, BypassRequirements = true, PresetImage = 1 }
         : new() { UserName = "Nakat", SkipQuestions = true, Regional = RegionalSettings.Current() };
+
+    /// <summary>NAKAT_TEST_PLAYBOOK и NAKAT_TEST_ENGINE: плейбук и архив движка, которые поедут в новую Windows.</summary>
+    static (SetupOptions, string?) WithPlaybook(SetupOptions setup)
+    {
+        if (Environment.GetEnvironmentVariable("NAKAT_TEST_PLAYBOOK") is not { Length: > 0 } file) return (setup, null);
+        using var playbook = Nakat.App.Playbook.Open(file);
+        string payload = Directory.CreateTempSubdirectory("nakat-test").FullName;
+        playbook.CopyTo(Path.Combine(payload, PlaybookFiles.Playbook));
+        File.Copy(Environment.GetEnvironmentVariable("NAKAT_TEST_ENGINE")!, Path.Combine(payload, PlaybookFiles.Engine));
+        return (setup with { Playbook = new PlaybookSetup($"{playbook.Name} {playbook.Version}", playbook.Id.ToString(), playbook.Minutes, playbook.NeedsInternet, playbook.NeedsDefenderOff, [.. playbook.Pages.SelectMany(p => p.Options).Where(o => o.Checked).Select(o => o.Name)]) }, payload);
+    }
 
     /// <summary>Полная установка на виртуальный диск, тем же кодом, что и в программе.</summary>
     static int Install(string iso, int number, int index, bool uefi, bool drivers)
     {
         DiskInfo disk = VirtualDisk(number);
-        new InstallJob(new InstallRequest(iso, index, disk, uefi, TestSetup, drivers), Printer(InstallJob.Steps), Console.WriteLine).Run(default);
+        (SetupOptions setup, string? payload) = WithPlaybook(TestSetup);
+
+        new InstallJob(new InstallRequest(iso, index, disk, uefi, setup, drivers, payload), Printer(InstallJob.Steps), Console.WriteLine).Run(default);
         foreach (PartitionInfo p in DiskService.GetDisk(number)!.Partitions) Console.WriteLine($"  раздел {p.Number}: {p.Length / 1048576} МБ");
         return 0;
     }
@@ -97,6 +110,8 @@ internal static unsafe partial class Program
         }
         Console.WriteLine("корень: " + string.Join(", ", Directory.EnumerateFileSystemEntries(root, "*", new EnumerationOptions { AttributesToSkip = 0 }).Select(Path.GetFileName)));
         Console.WriteLine($"рабочая папка удалена: {!Directory.Exists(work)}; метка старой Windows на месте новой: {File.Exists(root + @"Windows\old-marker.txt")}; хранилище {store}");
+        if (Directory.Exists(root + @"Windows\Setup\Nakat"))
+            foreach (string f in Directory.EnumerateFiles(root + @"Windows\Setup\Nakat")) Console.WriteLine($"  Setup\\Nakat\\{Path.GetFileName(f)}: {Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))[..16]}");
         return outcome == "установлена" ? 0 : 3;
     }
 
@@ -116,7 +131,8 @@ internal static unsafe partial class Program
         {
             var target = new OsTarget(osLetter + "\\", DiskService.ReadVolume(system.GuidPath)!, "UEFI", systemLetter + @"\EFI\Microsoft\Boot\BCD") { SdiOnSystemPartition = systemLetter };
             store = target.BcdStore!;
-            var stager = new ReinstallStager(new ReinstallRequest(iso, index, keepOld, TestSetup, false, agentFolder), target, Printer(ReinstallStager.Steps), Console.WriteLine);
+            (SetupOptions setup, string? payload) = WithPlaybook(TestSetup);
+            var stager = new ReinstallStager(new ReinstallRequest(iso, index, keepOld, setup, false, agentFolder, payload), target, Printer(ReinstallStager.Steps), Console.WriteLine);
             stager.Run(default);
             foreach (string f in Directory.EnumerateFiles(osLetter + @"\$Nakat")) Console.WriteLine($"  {Path.GetFileName(f)}: {new FileInfo(f).Length / 1048576.0:F1} МБ");
             DiskService.FlushVolume(osLetter);

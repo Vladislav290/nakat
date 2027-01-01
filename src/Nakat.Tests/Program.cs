@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 using Nakat.Core.IO;
 using Nakat.Core.Iso;
 using Nakat.Core.Wim;
@@ -32,7 +33,10 @@ internal static partial class Program
                 "flashcheck" => FlashCheck(args[1], args[2]),
                 "rawcheck" => RawCheck(args[1], int.Parse(args[2])),
                 "findsetup" => FindSetup(args[1]),
-                "answers" => Answers(),
+                // Из папки проекта заодно проверяются переводы.
+                "answers" => Math.Max(Answers(), Directory.Exists(Path.Combine("src", "Nakat.Core")) ? Strings("src") : 0),
+                "strings" => Strings(args[1]),
+                "playbook" => PlaybookInfo(args[1]),
                 "install" => Install(args[1], int.Parse(args[2]), int.Parse(args[3]), args[4] == "uefi", args.Length > 5 && args[5] == "drivers"),
                 "stage" => Stage(args[1], int.Parse(args[2]), int.Parse(args[3]), args[4] == "keep", args[5]),
                 "reinstall" => Reinstall(args[1], int.Parse(args[2]), args[3], args[4]),
@@ -117,7 +121,7 @@ internal static partial class Program
         for (int mask = 0; mask < 1024; mask++)
         {
             var o = new Nakat.Core.Deploy.SetupOptions { UserName = (mask & 1) != 0 ? "Вася & Ко" : "", SkipQuestions = (mask & 2) != 0, BypassRequirements = (mask & 4) != 0, Regional = (mask & 8) != 0 ? regional : null,
-                Password = (mask & 32) != 0 ? "п<а>&р'\"" : "", AutoLogon = (mask & 64) != 0, ComputerName = (mask & 128) != 0 ? "HOME-PC" : "", Light = (mask & 256) != 0, Degdid = (mask & 512) != 0, PresetImage = (mask & 2) != 0 ? 3 : 0 };
+                Password = (mask & 32) != 0 ? "п<а>&р'\"" : "", AutoLogon = (mask & 64) != 0, ComputerName = (mask & 128) != 0 ? "HOME-PC" : "", Light = (mask & 256) != 0, Degdid = (mask & 512) != 0, Playbook = (mask & 4) != 0 ? new Nakat.Core.Deploy.PlaybookSetup("Тест <1>", Guid.NewGuid().ToString(), 5, true, true, ["a b", "c"]) : null, PresetImage = (mask & 2) != 0 ? 3 : 0 };
             if (Nakat.Core.Deploy.AnswerFile.Build(o, "x64", mask % 3 == 0 ? "" : "ru-RU", (mask & 16) != 0) is not { } xml) continue;
             var doc = System.Xml.Linq.XDocument.Parse(xml);
             foreach (var pass in doc.Root!.Elements().Where(x => x.Name.LocalName == "settings"))
@@ -132,6 +136,44 @@ internal static partial class Program
         }
         Console.WriteLine($"сочетаний с ошибками: {bad}");
         return bad == 0 ? 0 : 3;
+    }
+
+    /// <summary>У каждой строки программы есть английский перевод с теми же подстановками, а в сценариях не осталось русского.</summary>
+    static int Strings(string source)
+    {
+        var map = Nakat.Core.Common.Loc.Load("en");
+        int bad = 0, seen = 0;
+        void Need(string key, string where) { seen++; if (!map.ContainsKey(key)) { bad++; Console.WriteLine($"нет перевода [{where}]: {key}"); } }
+        foreach (string file in Directory.EnumerateFiles(source, "*.*", SearchOption.AllDirectories).Where(f => Path.GetExtension(f) is ".cs" or ".xaml" or ".ps1" && !f.Contains("Nakat.Tests") && !f.EndsWith("Loc.cs")))
+        {
+            string text = File.ReadAllText(file), name = Path.GetFileName(file);
+            foreach (Match m in Regex.Matches(text, @"\bT\(""((?:[^""\\]|\\.)*)""\)")) Need(Regex.Unescape(m.Groups[1].Value), name);
+            foreach (Match m in Regex.Matches(text, @"\{l:T '((?:[^'\\]|\\.)*)'\}")) Need(m.Groups[1].Value.Replace("\\'", "'"), name);
+            if (name.EndsWith(".ps1")) foreach (Match m in Regex.Matches(text, "@@(.+?)@@")) Need(m.Groups[1].Value, name);
+        }
+        static string Holes(string s) => string.Join(" ", Regex.Matches(s, @"\{\d[^}]*\}").Select(m => m.Value).Order());
+        foreach (var (k, v) in map)
+            if (Holes(k) != Holes(v) || Regex.IsMatch(v, "[а-яА-ЯёЁ]")) { bad++; Console.WriteLine($"плохой перевод: {k} -> {v}"); }
+        if (Environment.GetEnvironmentVariable("NAKAT_XML") is { } target) File.WriteAllText(target, Nakat.Core.Deploy.SetupScripts.Localized("start-playbook.ps1"), new UTF8Encoding(true));
+        Nakat.Core.Common.Loc.Use("en");
+        string script = Nakat.Core.Deploy.SetupScripts.Localized("start-playbook.ps1");
+        if (script.Contains("@@") || Regex.IsMatch(script, "[а-яА-ЯёЁ]")) { bad++; Console.WriteLine("в сценарии остался русский текст"); }
+        Nakat.Core.Common.Loc.Use("ru");
+        Console.WriteLine($"строк {seen}, переводов {map.Count}, ошибок {bad}");
+        return bad == 0 ? 0 : 3;
+    }
+
+    /// <summary>Что программа видит в плейбуке. Сам плейбук не выполняется.</summary>
+    static int PlaybookInfo(string path)
+    {
+        var p = Nakat.App.Playbook.Open(path);
+        Console.WriteLine($"{p.Name} {p.Version} | {p.Author} | {p.Website} | {p.Id} | {p.Minutes} мин | сборки {string.Join(", ", p.Builds)} | защита выключается {p.NeedsDefenderOff}, интернет {p.NeedsInternet}; подходит 26300: {p.Supports(26300)}, 26200: {p.Supports(26200)}");
+        foreach (var page in p.Pages)
+        {
+            Console.WriteLine($"  [{(page.Radio ? "один" : "несколько")}{(page.DependsOn.Length > 0 ? ", если " + page.DependsOn : "")}] {page.Description}");
+            foreach (var o in page.Options) Console.WriteLine($"     {(o.Checked ? "x" : " ")} {o.Name} — {o.Text}{(Nakat.App.Playbook.IsAgainstDefender(o.Name) ? "  (против Защитника)" : "")}");
+        }
+        return 0;
     }
 
     /// <summary>Какие сочетания служебных флагов прав и какие атрибуты встречаются в образе.</summary>
