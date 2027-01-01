@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/icon.png" width="88" alt="">
+<img src="docs/banner-en.svg" width="100%" alt="Nakat">
 
-# Nakat
+### Installs and reinstalls Windows and writes bootable USB drives
 
-**Installs and reinstalls Windows and writes bootable USB drives. Fast, with nothing to install.**
+<a href="../../releases"><img src="docs/download-en.svg" height="48" alt="Download for Windows"></a>
 
-[Download](../../releases/latest) · [Русский](README.md) · [Changelog](CHANGELOG.md)
+[Русский](README.md) · [Changelog](CHANGELOG.md) · [Playbooks](docs/playbooks.md)
 
 <img src="docs/flash-en.png" width="820" alt="Program window: writing a bootable USB drive">
 
@@ -31,14 +31,17 @@ Optional extras:
 - **AME playbook** after the first sign-in: [FSOS-X](https://fsosx.com) with one click, ReviOS or any other `.apbx` file. You see every playbook option in advance. [How it works](docs/playbooks.md).
 - **GDID removal** with [deGDID](https://github.com/yegors/deGDID). It breaks Microsoft account sign-in, the Store, Xbox and OneDrive, so it is off by default.
 
+<div align="center">
+<img src="docs/playbook-en.png" width="820" alt="FSOS-X playbook options in the program window">
+
+You see the FSOS-X options before Windows is installed.
+</div>
+
 ## How fast
 
-Measured on virtual disks, 4 cores, Windows 11 26H2. A real USB drive is limited by its own speed.
+<img src="docs/speed-en.svg" width="100%" alt="Unpacking Windows 11 Home to the same disk: Nakat 2 min 10 s, DISM 6 min 26 s">
 
-| Task | Nakat | For comparison |
-| --- | --- | --- |
-| Unpack Windows 11 Home to the same disk | 2 min 10 s | DISM: 6 min 26 s |
-| Write a Windows 11 USB drive, 9 GB | 37 s, plus 16 s to verify | |
+A 9 GB Windows 11 image is written in 37 seconds, and checking it takes another 16. Measured on virtual disks, 4 cores, Windows 11 26H2. A real USB drive is limited by its own speed.
 
 One thread reads the image strictly in order while every core decompresses, verifies and creates files. The ISO is neither mounted nor copied.
 

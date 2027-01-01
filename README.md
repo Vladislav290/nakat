@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/icon.png" width="88" alt="">
+<img src="docs/banner.svg" width="100%" alt="Накат">
 
-# Накат
+### Ставит и переустанавливает Windows, пишет загрузочные флешки
 
-**Ставит и переустанавливает Windows, пишет загрузочные флешки. Быстро и без установки.**
+<a href="../../releases"><img src="docs/download.svg" height="48" alt="Скачать для Windows"></a>
 
-[Скачать](../../releases/latest) · [English](README.en.md) · [Что нового](CHANGELOG.md)
+[English](README.en.md) · [Что нового](CHANGELOG.md) · [Плейбуки](docs/playbooks.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/flash-dark.png">
@@ -34,14 +34,20 @@
 - **Плейбук AME** после первого входа: [FSOS-X](https://fsosx.com) одной кнопкой, ReviOS или любой другой файл `.apbx`. Все настройки плейбука видны заранее. [Как это работает](docs/playbooks.md).
 - **Удаление идентификатора GDID** с помощью [deGDID](https://github.com/yegors/deGDID). После него не работают вход в аккаунт Microsoft, Store, Xbox и OneDrive, поэтому по умолчанию выключено.
 
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/playbook-dark.png">
+  <img src="docs/playbook-light.png" width="820" alt="Настройки плейбука FSOS-X в окне программы">
+</picture>
+
+Настройки FSOS-X видны ещё до установки Windows.
+</div>
+
 ## Насколько быстро
 
-Замеры на виртуальных дисках, 4 ядра, Windows 11 26H2. Настоящую флешку ограничит её собственная скорость.
+<img src="docs/speed.svg" width="100%" alt="Распаковка Windows 11 Home на один и тот же диск: Накат 2 мин 10 с, DISM 6 мин 26 с">
 
-| Задача | Накат | Для сравнения |
-| --- | --- | --- |
-| Распаковать Windows 11 Home на один и тот же диск | 2 мин 10 с | DISM: 6 мин 26 с |
-| Записать флешку с Windows 11, 9 ГБ | 37 с, проверка ещё 16 с | |
+Образ Windows 11 на 9 ГБ записывается за 37 секунд, проверка занимает ещё 16. Замеры сделаны на виртуальных дисках, 4 ядра, Windows 11 26H2. Настоящую флешку ограничит её собственная скорость.
 
 Образ читает один поток строго подряд, а распаковывают, проверяют и создают файлы все ядра сразу. ISO не монтируется и не копируется.
 
